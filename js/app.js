@@ -119,17 +119,20 @@
   function ensureCh(sid, cid) {
     progress.chapters = progress.chapters || {};
     var k = sid + '/' + cid;
-    if (!progress.chapters[k]) progress.chapters[k] = { read: false, ex: {}, quiz: { best: 0, total: 0 } };
+    if (!progress.chapters[k]) progress.chapters[k] = { read: false, ex: {}, exUnset: {}, quiz: { best: 0, total: 0 }, manualUnset: false };
     var c = progress.chapters[k];
-    c.ex = c.ex || {}; c.quiz = c.quiz || { best: 0, total: 0 };
+    c.ex = c.ex || {}; c.exUnset = c.exUnset || {}; c.quiz = c.quiz || { best: 0, total: 0 };
+    if (c.manualUnset == null) c.manualUnset = false;
     return c;
   }
   function getPaper(sid, pid) { return (progress.papers && progress.papers[sid + '/' + pid]) || null; }
   function ensurePaper(sid, pid) {
     progress.papers = progress.papers || {};
     var k = sid + '/' + pid;
-    if (!progress.papers[k]) progress.papers[k] = { done: false };
-    return progress.papers[k];
+    if (!progress.papers[k]) progress.papers[k] = { done: false, manualUnset: false };
+    var p = progress.papers[k];
+    if (p.manualUnset == null) p.manualUnset = false;
+    return p;
   }
   function exDoneCount(st) { return st && st.ex ? Object.keys(st.ex).filter(function (k) { return st.ex[k]; }).length : 0; }
   function chPct(sid, ch) {
@@ -247,6 +250,8 @@
   var ctx = { sid: null, cid: null, pid: null };
   var quizState = null, currentQuiz = null, currentCh = null;
   var timerId = null, timerEnd = 0;
+  var autoReadToken = 0, autoReadCleanup = null;
+  function stopAutoRead() { if (autoReadCleanup) { try { autoReadCleanup(); } catch (e) {} autoReadCleanup = null; } }
   function timerKey() { return ctx.sid && ctx.pid ? 'bacinfo.timer.' + ctx.sid + '/' + ctx.pid : null; }
   function saveTimerState(running) {
     var k = timerKey(); if (!k) return;
@@ -1615,6 +1620,108 @@
       '<a class="btn primary" href="#/">Retour à l\u2019accueil</a></section>';
   }
 
+  /* ---------------- auto-progression ---------------- */
+  function startChapterAutoRead() {
+    stopAutoRead();
+    if (!ctx.sid || !ctx.cid) return;
+    var st0 = getCh(ctx.sid, ctx.cid);
+    if (st0 && st0.read) return;
+    if (st0 && st0.manualUnset) return;
+    var token = ++autoReadToken;
+    var startTime = Date.now();
+    var triggered = false;
+    function tryMark() {
+      if (triggered || token !== autoReadToken) return;
+      var s0 = getCh(ctx.sid, ctx.cid);
+      if (s0 && s0.read) { triggered = true; return; }
+      if (s0 && s0.manualUnset) { triggered = true; return; }
+      triggered = true;
+      var s = ensureCh(ctx.sid, ctx.cid);
+      if (s.read) return;
+      s.read = true; s.manualUnset = false;
+      persist();
+      awardXP(20); awardBadge('first-read'); recordActivity('read'); checkSubjectDone(ctx.sid);
+      var btn = document.querySelector('[data-act="read-toggle"]');
+      if (btn) { btn.classList.add('on'); btn.textContent = '✓ Chapitre lu'; btn.classList.add('celebrate'); setTimeout(function () { btn.classList.remove('celebrate'); }, 700); }
+      var tick = (app || document).querySelector('.tab[data-tab="cours"] .tick');
+      if (tick) tick.textContent = '✓';
+      try { showToast('Chapitre marqué comme lu ✓'); } catch (e) {}
+    }
+    setTimeout(function () {
+      if (token !== autoReadToken) return;
+      var content = document.querySelector('section.card.panel') || document.querySelector('.prose');
+      if (!content) return;
+      function onScroll() {
+        if (triggered || token !== autoReadToken) return;
+        if (Date.now() - startTime < 3000) {
+          var wait = 3000 - (Date.now() - startTime);
+          setTimeout(function () { onScroll(); }, wait + 50);
+          return;
+        }
+        var rect = content.getBoundingClientRect();
+        if (rect.bottom - window.innerHeight <= 90) tryMark();
+      }
+      var scrollHandler = function () { requestAnimationFrame(onScroll); };
+      window.addEventListener('scroll', scrollHandler);
+      var fits = content.scrollHeight <= window.innerHeight + 60;
+      var tShort = null;
+      if (fits) tShort = setTimeout(function () { if (Date.now() - startTime >= 14000) tryMark(); }, 15000);
+      autoReadCleanup = function () {
+        window.removeEventListener('scroll', scrollHandler);
+        if (tShort) clearTimeout(tShort);
+      };
+    }, 0);
+  }
+  function startPaperAutoRead(sid, pid) {
+    stopAutoRead();
+    if (!sid || !pid) return;
+    var pp0 = getPaper(sid, pid);
+    if (pp0 && pp0.done) return;
+    if (pp0 && pp0.manualUnset) return;
+    var token = ++autoReadToken;
+    var startTime = Date.now();
+    var triggered = false;
+    function tryMark() {
+      if (triggered || token !== autoReadToken) return;
+      var p0 = getPaper(sid, pid);
+      if (p0 && p0.done) { triggered = true; return; }
+      if (p0 && p0.manualUnset) { triggered = true; return; }
+      triggered = true;
+      var p = ensurePaper(sid, pid); p.done = true; p.manualUnset = false; persist();
+      var toggle = document.querySelector('[data-act="done-paper"][data-pid="' + pid + '"]');
+      if (toggle) { toggle.checked = true; var lab = toggle.closest('.done-toggle'); if (lab) lab.classList.add('on'); }
+      if (toggle) {
+        var card = toggle.closest('.paper-card');
+        if (card) { card.classList.add('done'); card.style.borderLeft = '3px solid var(--accent)'; card.style.background = 'rgba(201,162,39,.07)'; }
+      }
+      try { showToast('Sujet marqué comme traité ✓'); } catch (e) {}
+    }
+    setTimeout(function () {
+      if (token !== autoReadToken) return;
+      var container = document.getElementById('readerPages') || document.querySelector('article.exam') || document.querySelector('main#app');
+      if (!container) return;
+      function onScroll() {
+        if (triggered || token !== autoReadToken) return;
+        if (Date.now() - startTime < 3000) {
+          var wait = 3000 - (Date.now() - startTime);
+          setTimeout(function () { onScroll(); }, wait + 50);
+          return;
+        }
+        var rect = container.getBoundingClientRect();
+        if (rect.bottom - window.innerHeight <= 90) tryMark();
+      }
+      var scrollHandler = function () { requestAnimationFrame(onScroll); };
+      window.addEventListener('scroll', scrollHandler);
+      var fits = container.scrollHeight <= window.innerHeight + 60;
+      var tShort = null;
+      if (fits) tShort = setTimeout(function () { if (Date.now() - startTime >= 14000) tryMark(); }, 15000);
+      autoReadCleanup = function () {
+        window.removeEventListener('scroll', scrollHandler);
+        if (tShort) clearTimeout(tShort);
+      };
+    }, 60);
+  }
+
   /* ---------------- routeur ---------------- */
   function setNav(nav) {
     Array.prototype.forEach.call(document.querySelectorAll('.nav a'), function (a) {
@@ -1623,6 +1730,7 @@
   }
   function router() {
     stopTimer();
+    stopAutoRead();
     if (typeof closeDrawer === 'function') closeDrawer();
     quizState = null; currentQuiz = null; currentCh = null;
     var raw = location.hash.replace(/^#\/?/, '');
@@ -1654,6 +1762,8 @@
     app.innerHTML = html;
     initInteractiveFigures();
     setNav(nav);
+    if (ctx.cid) { setTimeout(startChapterAutoRead, 0); }
+    else if (ctx.pid) { startPaperAutoRead(ctx.sid, ctx.pid); }
     if (ctx.pid) restoreTimer();
     window.scrollTo(0, 0);
     var rp = document.getElementById('readProgress');
@@ -1688,7 +1798,7 @@
     }
     if (act === 'read-toggle') {
       if (!ctx.sid || !ctx.cid) return;
-      var st = ensureCh(ctx.sid, ctx.cid); st.read = !st.read; persist();
+      var st = ensureCh(ctx.sid, ctx.cid); st.read = !st.read; st.manualUnset = !st.read; persist();
       t.classList.toggle('on', st.read);
       t.textContent = st.read ? '✓ Chapitre lu' : 'Marquer ce chapitre comme lu';
       var tick = app.querySelector('.tab[data-tab="cours"] .tick');
@@ -1710,6 +1820,18 @@
         quizState.finished = true; recordQuiz(); recordActivity('quiz');
         awardXP(quizState.score * 5);
         if (quizState.score === currentQuiz.length) awardBadge('quiz-perfect');
+        // auto-mark chapter as read (unless manually unset)
+        if (ctx.sid && ctx.cid) {
+          var qs = ensureCh(ctx.sid, ctx.cid);
+          if (!qs.read && !qs.manualUnset) {
+            qs.read = true; qs.manualUnset = false; persist();
+            awardXP(20); awardBadge('first-read'); recordActivity('read'); checkSubjectDone(ctx.sid);
+            var qbtn = document.querySelector('[data-act="read-toggle"]');
+            if (qbtn) { qbtn.classList.add('on'); qbtn.textContent = '✓ Chapitre lu'; }
+            var qtick = app.querySelector('.tab[data-tab="cours"] .tick');
+            if (qtick) qtick.textContent = '✓';
+          }
+        }
       }
       var root = document.getElementById('quizRoot');
       if (root) root.innerHTML = quizHTML();
@@ -1799,7 +1921,8 @@
       if (!ctx.sid || !ctx.cid) return;
       var i = t.getAttribute('data-ex');
       var st = ensureCh(ctx.sid, ctx.cid);
-      if (t.checked) st.ex[i] = true; else delete st.ex[i];
+      if (t.checked) { st.ex[i] = true; if (st.exUnset) delete st.exUnset[i]; }
+      else { delete st.ex[i]; if (st.exUnset) st.exUnset[i] = true; }
       persist();
       if (t.checked) { awardXP(5); recordActivity('exercise'); }
       var lab = t.closest('.done-toggle');
@@ -1812,7 +1935,7 @@
     if (act === 'done-paper') {
       var pid = t.getAttribute('data-pid');
       if (!ctx.sid || !pid) return;
-      var pp = ensurePaper(ctx.sid, pid); pp.done = t.checked; persist();
+      var pp = ensurePaper(ctx.sid, pid); pp.done = t.checked; pp.manualUnset = !t.checked; persist();
       var lab2 = t.closest('.done-toggle');
       if (lab2) { lab2.classList.toggle('on', t.checked); }
       var card = t.closest('.paper-card');

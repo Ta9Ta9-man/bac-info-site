@@ -255,7 +255,7 @@ a.scard:hover{border-color:rgba(216,167,255,.42);transform:translateY(-2px);back
 .lvl.m{color:#ffe0a6;background:rgba(255,211,127,.1);border:1px solid rgba(255,211,127,.3)}
 .lvl.d{color:#ffc2cb;background:rgba(255,143,156,.1);border:1px solid rgba(255,143,156,.32)}
 .ex-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}
-.done-toggle{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;user-select:none;padding:6px 4px}
+  .done-toggle{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;user-select:none;padding:6px 4px;min-width:150px;white-space:nowrap;justify-content:center}
 .done-toggle input{width:16px;height:16px;accent-color:#b983ff;cursor:pointer}
 .done-toggle.on{color:var(--green)}
 .sol{margin-top:16px;padding-top:16px;border-top:1px dashed rgba(216,167,255,.22)}
