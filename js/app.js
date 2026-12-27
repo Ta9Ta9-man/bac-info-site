@@ -337,8 +337,8 @@
     document.title = 'BAC Info — Révision Sciences de l\u2019informatique';
     var subs = CFG.subjects;
     var totChapters = 0, read = 0, exDone = 0, exTotal = 0, quizOk = 0, pcts = [];
-    var algo = SUBJ.algo || {};
-    var nAlgoPapers = ((algo.papers && algo.papers.list) || []).length;
+    var nBacPapers = 0;
+    if (window.READER_IDS) { for (var _sid in READER_IDS) { if (Object.prototype.hasOwnProperty.call(READER_IDS, _sid)) { nBacPapers += Object.keys(READER_IDS[_sid]).length; } } }
     subs.forEach(function (s) {
       if (s.ready && SUBJ[s.id]) {
         var st = subjStats(s.id);
@@ -393,7 +393,7 @@
         '<div class="hero-stats">' +
           '<div class="stat"><b>' + subs.length + '</b><span>matières</span></div>' +
           '<div class="stat"><b>' + totChapters + '</b><span>chapitres</span></div>' +
-          '<div class="stat"><b>' + nAlgoPapers + '</b><span>sujets type Bac</span></div>' +
+          '<div class="stat"><b>' + nBacPapers + '</b><span>sujets type Bac</span></div>' +
           '<div class="stat"><b>' + totalCoef + '</b><span>points de coef.</span></div>' +
         '</div>' +
       '</div>' +
@@ -499,7 +499,7 @@
         '<div class="sc-foot"><span class="soon-pill">Bientôt</span></div></div>';
     }).join('');
     return crumbs([['Accueil', '#/'], ['Sujets BAC']]) +
-      '<section class="hero" style="padding-bottom:10px"><div class="hero-copy"><div class="eyebrow">Sujets d\u2019entraînement</div><h1>Sujets BAC <span class="grad">par matière</span></h1><p class="lead">Sujets officiels du Baccalauréat (principale et contrôle), section Sciences de l\u2019informatique.</p></div></section>' +
+      '<section class="hero" style="padding-bottom:10px"><div class="hero-copy"><div class="eyebrow">Sujets officiels</div><h1>Sujets BAC <span class="grad">par matière</span></h1><p class="lead">Sujets officiels du Baccalauréat (principale et contrôle), section Sciences de l\u2019informatique.</p></div></section>' +
       '<section class="sec"><div class="subjects">' + cards + '</div></section>';
   }
 
