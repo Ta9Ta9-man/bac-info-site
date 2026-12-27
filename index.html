@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BAC Info — Révision Sciences de l'informatique</title>
+  <meta name="description" content="Site de révision hors ligne pour le Bac tunisien, section Sciences de l'informatique : cours, résumés, exercices, quiz et sujets d'entraînement.">
+  <link rel="stylesheet" href="fonts/fonts.css?v=7">
+      <link rel="stylesheet" href="css/style.css?v=7">
+    <link rel="stylesheet" href="css/sujets-layout.css?v=7">
+</head>
+<body>
+<div id="readProgress" class="read-progress" aria-hidden="true"><span></span></div>
+<div class="bg" aria-hidden="true">
+  <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
+  <span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span class="dot d4"></span>
+</div>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <a class="brand" href="#/" aria-label="Accueil BAC Info">
+      <span class="mark">
+        <svg viewBox="0 0 120 84" width="93" height="40" aria-hidden="true">
+          <path d="M30 18 C16 18 12 22 12 32 L12 36 C12 40 8 42 4 42 C8 42 12 44 12 48 L12 52 C12 62 16 66 30 66" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M90 18 C104 18 108 22 108 32 L108 36 C108 40 112 42 116 42 C112 42 108 44 108 48 L108 52 C108 62 104 66 90 66" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="46" cy="42" r="7" fill="#D8A7FF"/><circle cx="74" cy="42" r="7" fill="#D8A7FF"/>
+        </svg>
+      </span>
+      <span class="brand-txt">
+        <span class="wordmark">BAC INFO</span>
+        <span class="brand-sub"><span class="ar" dir="rtl" lang="ar">بكالوريا علوم إعلامية</span></span>
+      </span>
+    </a>
+    <nav class="nav" aria-label="Navigation principale">
+      <a href="#/" data-nav="home">Accueil</a>
+      <div class="nav-menu" id="matieresMenu">
+        <button class="nav-menu-btn" id="matieresBtn" type="button" aria-haspopup="true" aria-expanded="false">Matières ▾</button>
+        <div class="nav-menu-panel" id="matieresPanel" hidden>
+          <a href="#/algo" data-nav="subject-algo">Algorithmique</a>
+          <a href="#/maths" data-nav="subject-maths">Mathématiques</a>
+          <a href="#/sti" data-nav="subject-sti">STI</a>
+          <a href="#/physique" data-nav="subject-physique">Physique</a>
+          <a href="#/philo" data-nav="subject-philo">Philosophie</a>
+          <a href="#/arabe" data-nav="subject-arabe">Arabe</a>
+          <a href="#/francais" data-nav="subject-francais">Français</a>
+          <a href="#/anglais" data-nav="subject-anglais">Anglais</a>
+        </div>
+      </div>
+      <a href="#/examenblanc/bac" data-nav="examenblanc">Examen blanc</a>
+      <a href="#/bac" data-nav="bac">Sujets BAC</a>
+    </nav>
+    <button class="menu-btn" id="menuBtn" type="button" aria-label="Menu" aria-expanded="false">☰</button>
+    <button class="theme-btn" id="themeBtn" type="button" aria-label="Thème clair/sombre">◐</button>
+    <button class="focus-btn" id="focusBtn" type="button" aria-label="Mode focus" title="Mode focus (f)">🎯</button>
+    <div class="search" id="search">
+      <svg class="s-ico" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.6-3.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input id="searchInput" type="search" placeholder="Rechercher un thème, un exercice…" autocomplete="off" spellcheck="false" aria-label="Rechercher dans les cours">
+      <div class="search-panel" id="searchPanel" hidden></div>
+    </div>
+  </div>
+</header>
+
+<main id="app" class="wrap" tabindex="-1"></main>
+
+<div class="drawer" id="drawer" hidden>
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <nav class="drawer-nav" aria-label="Menu mobile">
+    <a href="#/" data-nav="home">Accueil</a>
+    <a href="#/algo" data-nav="subject-algo">Algorithmique</a>
+    <a href="#/maths" data-nav="subject-maths">Mathématiques</a>
+    <a href="#/sti" data-nav="subject-sti">STI</a>
+    <a href="#/physique" data-nav="subject-physique">Physique</a>
+    <a href="#/philo" data-nav="subject-philo">Philosophie</a>
+    <a href="#/arabe" data-nav="subject-arabe">Arabe</a>
+    <a href="#/francais" data-nav="subject-francais">Français</a>
+    <a href="#/anglais" data-nav="subject-anglais">Anglais</a>
+    <a href="#/examenblanc/bac" data-nav="examenblanc">Examen blanc</a>
+    <a href="#/algo/bac" data-nav="bac">Sujets BAC</a>
+  </nav>
+</div>
+
+<button class="backtop" id="backTop" type="button" aria-label="Haut de page">↑</button>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <span>BAC Info — site de révision hors ligne. Contenus rédigés pour ce site ; les sujets BAC sont des sujets d'entraînement, pas les sujets officiels. Aucune donnée ne quitte ton navigateur.</span>
+    <span class="ar" dir="rtl" lang="ar">بالتوفيق في البكالوريا</span>
+  </div>
+</footer>
+
+<script src="data/config.js?v=7"></script>
+    <script src="data/sujets.js?v=7"></script>
+    <script src="data/reader_manifest.js?v=7"></script>
+<script src="data/algo.js?v=7"></script>
+<script src="data/maths.js?v=7"></script>
+<script src="data/sti.js?v=7"></script>
+<script src="data/physique.js?v=7"></script>
+      <script src="data/philo.js?v=7"></script>
+      <script src="data/arabe.js?v=7"></script>
+      <script src="data/francais.js?v=7"></script>
+      <script src="data/anglais.js?v=7"></script>
+      <script src="data/examenblanc.js?v=7"></script>
+      <script src="js/app.js?v=7"></script>
+</body>
+</html>
